@@ -1,0 +1,76 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+
+model User {
+  id          String     @id @default(uuid())
+  name        String?
+  email       String     @unique
+  password    String
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  // Relations
+  folders     Folder[]   @relation("UserFolders")
+  files       File[]     @relation("UserFiles")
+}
+
+model Folder {
+  id          String     @id @default(uuid())
+  name        String
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  // Relations
+  ownerId     String
+  owner       User       @relation("UserFolders", fields: [ownerId], references: [id])
+
+  parentId    String?    // for nested folders
+  parent      Folder?    @relation("SubFolders", fields: [parentId], references: [id])
+  subfolders  Folder[]   @relation("SubFolders")
+
+  files       File[]     @relation("FolderFiles")
+
+  @@unique([name, ownerId, parentId]) // prevent same-named folders in same parent
+}
+
+model File {
+  id          String     @id @default(uuid())
+  name        String
+  mimeType    String
+  size        Int
+  path        String     // where file is stored (local or cloud)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  // Relations
+  ownerId     String
+  owner       User       @relation("UserFiles", fields: [ownerId], references: [id])
+
+  folderId    String?
+  folder      Folder?    @relation("FolderFiles", fields: [folderId], references: [id])
+
+  // File type categorization (optional)
+  type        FileType   @default(OTHER)
+}
+
+enum FileType {
+  IMAGE
+  VIDEO
+  AUDIO
+  DOCUMENT
+  OTHER
+}

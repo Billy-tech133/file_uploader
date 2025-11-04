@@ -1,0 +1,16 @@
+# Node
+node_modules/
+client/node_modules/
+server/node_modules/
+
+# Builds
+dist/
+build/
+
+# Env
+.env
+client/.env
+server/.env
+
+# OS
+.DS_Store
